@@ -26,7 +26,9 @@ const chrome =
 if (!chrome) throw new Error("prerender: no Chrome found, set CHROME_PATH");
 
 const template = readFileSync("dist/index.html", "utf8");
-const server = await preview({ preview: { port: 4173, strictPort: true }, logLevel: "warn" });
+// Vite moves to the next free port if 4173 is taken; read back the one it used
+const server = await preview({ logLevel: "warn" });
+const origin = new URL(server.resolvedUrls.local[0]).origin;
 const browser = await puppeteer.launch({ executablePath: chrome, args: ["--no-sandbox"] });
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 900 });
@@ -44,7 +46,7 @@ try {
     // build: wait up to 30s for quiet, then snapshot whatever has rendered (the
     // h1 check below still fails the build if the page itself did not render)
     await page
-      .goto(`http://localhost:4173${route}`, { waitUntil: "networkidle0", timeout: 30000 })
+      .goto(`${origin}${route}`, { waitUntil: "networkidle0", timeout: 30000 })
       .catch((e) => console.warn(`prerender: ${route} never went idle, using what rendered (${e.message})`));
     const out = await page.evaluate(() => ({
       title: document.title,
